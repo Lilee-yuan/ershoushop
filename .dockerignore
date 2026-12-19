@@ -1,0 +1,6 @@
+**
+!backend/
+!backend/**
+backend/**/target/
+!deploy/
+!deploy/Dockerfile

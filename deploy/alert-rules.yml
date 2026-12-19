@@ -1,0 +1,74 @@
+# 阶段十一 · 告警规则（随 deploy/prometheus.yml 加载；演示环境不接真实通知通道，规则可在 Prometheus /alerts 查看）。
+groups:
+  - name: secondhand-mall-business
+    rules:
+      # 1) 支付成功率 < 95%（近 5 分钟滚动窗口，无支付时指标为 1.0 不会误报）
+      - alert: MallPaySuccessRateLow
+        expr: mall_pay_success_rate < 0.95
+        for: 2m
+        labels:
+          severity: warning
+          team: mall
+        annotations:
+          summary: "支付成功率低于 95%"
+          description: "近 5 分钟滚动支付成功率 {{ $value | humanizePercentage }}，低于阈值 95%（实例 {{ $labels.instance }}）。"
+
+      # 2) AI 当日累计成本超过日限额 80%（未配置日限额时 mall_ai_daily_limit=0，条件不成立）
+      - alert: MallAiCostOverDailyBudget80
+        expr: mall_ai_daily_limit > 0 and (mall_ai_cost_today / mall_ai_daily_limit) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          team: mall
+        annotations:
+          summary: "AI 当日成本超过日限额 80%"
+          description: "AI 当日累计成本已超过日预算上限的 80%（成本与限额见 mall_ai_cost_today / mall_ai_daily_limit，使用率 {{ $value | humanizePercentage }}）。"
+
+      # 3) 健康检查失败：Prometheus 抓取不到实例（后端宕机/管理端口不可达）
+      - alert: MallHealthCheckFailed
+        expr: up{job="secondhand-mall"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: mall
+        annotations:
+          summary: "后端健康检查失败"
+          description: "Prometheus 连续 1 分钟无法抓取 {{ $labels.instance }}（/actuator/health 或管理端口不可达，或容器健康检查失败）。"
+
+      # 4) 附：容器健康检查（Docker HEALTHCHECK 状态，由 docker daemon 或 cAdvisor 暴露时生效；未接入时该规则不触发）
+      - alert: MallContainerUnhealthy
+        expr: container_health_status{name=~".*secondhand-mall.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: mall
+        annotations:
+          summary: "容器健康检查失败"
+          description: "容器 {{ $labels.name }} 的 Docker HEALTHCHECK 状态为 unhealthy。"
+
+      - alert: MallRefundNeedsReview
+        expr: increase(mall_refund_closed_total[10m]) > 0 or increase(mall_refund_uncertain_total[10m]) >= 3
+        labels:
+          severity: warning
+          team: mall
+        annotations:
+          summary: "退款已关闭或多次未能确认"
+          description: "请按日志中的退款单号核对渠道状态，排查超时和异常。未确认前不要另开退款单。"
+
+      - alert: MallCacheOutboxDead
+        expr: increase(mall_cache_outbox_dead_total[10m]) > 0
+        labels:
+          severity: warning
+          team: mall
+        annotations:
+          summary: "商品缓存失效已达到重试上限"
+          description: "检查 Redis 和 cache_invalidation_event 中的 DEAD 事件，恢复后按事件 ID 重新投递。"
+
+      - alert: MallLatePayment
+        expr: increase(mall_late_payments_total[10m]) > 0
+        labels:
+          severity: warning
+          team: mall
+        annotations:
+          summary: "已取消订单收到支付成功通知"
+          description: "检查 SYSTEM 退款是否进入 SUCCESS，并确认库存没有重复释放。"

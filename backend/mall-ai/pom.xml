@@ -1,0 +1,28 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>cn.shiguang</groupId><artifactId>secondhand-mall</artifactId><version>1.0-SNAPSHOT</version></parent>
+  <artifactId>mall-ai</artifactId>
+  <dependencies>
+    <dependency><groupId>cn.shiguang</groupId><artifactId>mall-common</artifactId><version>${project.version}</version></dependency>
+    <!-- 复用阶段六图书主数据外部适配层（ExternalBookDataService）。 -->
+    <dependency><groupId>cn.shiguang</groupId><artifactId>mall-recycle</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-redis</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><version>2.2.224</version><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- 使用 Spring Boot 管理的 Mockito 版本，避免测试进程依赖运行时自附加。 -->
+          <argLine>@{argLine} "-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar"</argLine>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

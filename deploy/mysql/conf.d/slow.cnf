@@ -1,0 +1,9 @@
+# 阶段十一 · MySQL 慢查询配置（生产容器挂载到 /etc/mysql/conf.d）。
+# 阈值 0.5s，日志输出到 mysql.slow_log 表（log_output=TABLE），可直接 SQL 查询：
+#   SELECT start_time, query_time, rows_examined, db, sql_text FROM mysql.slow_log ORDER BY start_time DESC LIMIT 20;
+# 本地开发库无配置文件，运行期等价设置：
+#   SET GLOBAL slow_query_log=ON; SET GLOBAL long_query_time=0.5; SET GLOBAL log_output='TABLE';
+[mysqld]
+slow_query_log = ON
+long_query_time = 0.5
+log_output = TABLE

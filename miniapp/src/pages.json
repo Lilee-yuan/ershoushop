@@ -1,0 +1,167 @@
+{
+  "pages": [
+    {
+      "path": "pages/index",
+      "style": {
+        "navigationBarTitleText": "拾光集",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark"
+      }
+    },
+    {
+      "path": "pages/category",
+      "style": {
+        "navigationBarTitleText": "分类",
+        "disableScroll": true
+      }
+    },
+    {
+      "path": "pages/search",
+      "style": {
+        "navigationBarTitleText": "搜索",
+        "onReachBottomDistance": 120
+      }
+    },
+    {
+      "path": "pages/goods/detail",
+      "style": {
+        "navigationBarTitleText": "商品详情"
+      }
+    },
+    {
+      "path": "pages/cart",
+      "style": {
+        "navigationBarTitleText": "购物车"
+      }
+    },
+    {
+      "path": "pages/order/list",
+      "style": {
+        "navigationBarTitleText": "我的订单",
+        "enablePullDownRefresh": true,
+        "onReachBottomDistance": 100
+      }
+    },
+    {
+      "path": "pages/order/confirm",
+      "style": {
+        "navigationBarTitleText": "确认订单"
+      }
+    },
+    {
+      "path": "pages/order/detail",
+      "style": {
+        "navigationBarTitleText": "订单详情"
+      }
+    },
+    {
+      "path": "pages/review/create",
+      "style": {
+        "navigationBarTitleText": "评价晒单"
+      }
+    },
+    {
+      "path": "pages/mine",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/address",
+      "style": {
+        "navigationBarTitleText": "收货地址"
+      }
+    },
+    {
+      "path": "pages/favorites",
+      "style": {
+        "navigationBarTitleText": "我的收藏",
+        "enablePullDownRefresh": true,
+        "onReachBottomDistance": 100
+      }
+    },
+    {
+      "path": "pages/history",
+      "style": {
+        "navigationBarTitleText": "浏览足迹",
+        "enablePullDownRefresh": true,
+        "onReachBottomDistance": 100
+      }
+    },
+    {
+      "path": "pages/help",
+      "style": {
+        "navigationBarTitleText": "帮助与客服"
+      }
+    },
+    {
+      "path": "pages/agreement",
+      "style": {
+        "navigationBarTitleText": "用户协议与隐私政策"
+      }
+    },
+    {
+      "path": "pages/recycle/create",
+      "style": {
+        "navigationBarTitleText": "旧物估价"
+      }
+    },
+    {
+      "path": "pages/recycle/list",
+      "style": {
+        "navigationBarTitleText": "我的回收"
+      }
+    },
+    {
+      "path": "pages/recycle/detail",
+      "style": {
+        "navigationBarTitleText": "回收单详情"
+      }
+    },
+    {
+      "path": "pages/recycle/balance",
+      "style": {
+        "navigationBarTitleText": "我的余额"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarBackgroundColor": "#F5F3EC",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F5F3EC",
+    "backgroundColorTop": "#F5F3EC",
+    "backgroundColorBottom": "#F5F3EC"
+  },
+  "tabBar": {
+    "color": "#9A9384",
+    "selectedColor": "#2F5B4E",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index",
+        "text": "首页",
+        "iconPath": "static/tab/home.png",
+        "selectedIconPath": "static/tab/home-on.png"
+      },
+      {
+        "pagePath": "pages/category",
+        "text": "分类",
+        "iconPath": "static/tab/category.png",
+        "selectedIconPath": "static/tab/category-on.png"
+      },
+      {
+        "pagePath": "pages/recycle/create",
+        "text": "旧物估价",
+        "iconPath": "static/tab/recycle.png",
+        "selectedIconPath": "static/tab/recycle-on.png"
+      },
+      {
+        "pagePath": "pages/mine",
+        "text": "我的",
+        "iconPath": "static/tab/mine.png",
+        "selectedIconPath": "static/tab/mine-on.png"
+      }
+    ]
+  }
+}

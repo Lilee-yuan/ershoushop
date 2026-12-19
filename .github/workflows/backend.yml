@@ -1,0 +1,74 @@
+name: Java backend
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: mall_checkout_it
+          MYSQL_USER: mall_it
+          MYSQL_PASSWORD: local_ci_only
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 23386:3306
+        options: >-
+          --health-cmd="mysql -h 127.0.0.1 -umall_it -plocal_ci_only mall_checkout_it -e 'SELECT 1'"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: 'backend/**/pom.xml'
+      - name: Verify all modules with MySQL and JaCoCo
+        env:
+          MALL_IT_PASSWORD: local_ci_only
+        run: |
+          mvn -B -ntp -f backend/pom.xml -Pcoverage clean verify \
+            '-Dtest=*Test,CheckoutMySqlIT' -Dsurefire.failIfNoSpecifiedTests=false
+          test -s backend/mall-boot/target/surefire-reports/TEST-cn.shiguang.trade.CheckoutMySqlIT.xml
+          test -s backend/mall-boot/target/site/jacoco-aggregate/jacoco.xml
+      - name: Save test results and aggregate coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/*/target/surefire-reports/TEST-*.xml
+            backend/mall-boot/target/site/jacoco-aggregate/
+          if-no-files-found: warn
+          retention-days: 14
+
+  clients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            admin-web/package-lock.json
+            miniapp/package-lock.json
+      - name: Build admin and mini program test bundle
+        run: |
+          npm --prefix admin-web ci --ignore-scripts --no-audit --no-fund
+          npm --prefix miniapp ci --ignore-scripts --no-audit --no-fund
+          npm --prefix admin-web run build
+          admin-web/node_modules/.bin/vue-tsc -p miniapp/tsconfig.json --noEmit --skipLibCheck
+          npm --prefix miniapp run build:mp-weixin:test

@@ -1,0 +1,91 @@
+# 阶段十一 · 生产配置（SPRING_PROFILES_ACTIVE=prod）。
+# 安全基线由 ProdGuard 在启动最早期强制校验：拒绝模拟登录/模拟支付/模拟 AI/模拟 OCR/模拟旧系统、演示管理员、
+# 默认或空密钥、空 Redis 密码、开启的 API 文档，以及过度暴露或与业务共用端口的 Actuator。
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:30}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      connection-timeout: 5000
+  data:
+    redis:
+      timeout: 2s
+
+# 生产关闭 Swagger/OpenAPI（仅 Swagger 演示环境开启）。
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# 上传图片持久化目录（compose 挂载 uploads 数据卷，随备份脚本每日打包）。
+file:
+  storage-dir: ${FILE_STORAGE_DIR:/app/uploads}
+
+# 监控端点只监听独立内网管理端口，不随业务端口对外暴露；仅暴露健康检查与 Prometheus 抓取。
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8082}
+    address: ${MANAGEMENT_ADDRESS:0.0.0.0}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+# 真实渠道开关：生产一律拒绝 mock；未接入真实渠道的能力必须显式报错而不是静默降级为模拟。
+wx:
+  mock: false
+  appid: ${WX_APPID:}
+  secret: ${WX_SECRET:}
+  # 订阅消息：模板在微信小程序后台申请后经环境变量注入；未配置的模板自动跳过（仅告警）。
+  subscribe:
+    state: ${WX_SUBSCRIBE_STATE:formal}
+    tmpl-order-shipped: ${WX_TMPL_ORDER_SHIPPED:}
+    tmpl-refund-result: ${WX_TMPL_REFUND_RESULT:}
+    tmpl-recycle-quoted: ${WX_TMPL_RECYCLE_QUOTED:}
+
+wxpay:
+  mock: false
+  mchid: ${WXPAY_MCHID:}
+  appid: ${WXPAY_APPID:}
+  api-v3-key: ${WXPAY_API_V3_KEY:}
+  serial-no: ${WXPAY_SERIAL_NO:}
+  # 微信支付 APIv3 真实渠道（JSAPI）：商户私钥、平台证书（可选，未配置时自动下载 /v3/certificates）、回调地址
+  private-key-path: ${WXPAY_PRIVATE_KEY_PATH:}
+  platform-cert-path: ${WXPAY_PLATFORM_CERT_PATH:}
+  notify-url: ${WXPAY_NOTIFY_URL:}
+  refund-notify-url: ${WXPAY_REFUND_NOTIFY_URL:}
+  api-base: ${WXPAY_API_BASE:https://api.mch.weixin.qq.com}
+
+ai:
+  mock: false
+  provider: ${AI_PROVIDER:}
+  model: ${AI_MODEL:}
+  ocr:
+    mock: false
+
+recycle:
+  external:
+    mock: false
+    book-data:
+      url: ${RECYCLE_BOOK_DATA_URL:}
+      sign-key: ${RECYCLE_BOOK_DATA_SIGN_KEY:}
+    recycle-system:
+      url: ${RECYCLE_RECYCLE_SYSTEM_URL:}
+
+# 定价定时任务生产互斥（阶段十二起定时任务通过数据库租约锁 scheduled_job_lock 互斥，支持多实例）。
+# 锁持有者标识（可选，默认 主机名-随机后缀；同一主机多副本建议显式指定 主机名-实例号 便于排障）。
+job-lock:
+  owner: ${JOB_LOCK_OWNER:}
+
+pricing:
+  snapshot-cron: ${PRICING_SNAPSHOT_CRON:0 0 2 * * *}
+  daily-cron: ${PRICING_DAILY_CRON:0 30 2 * * *}
+  weekly-report-cron: ${PRICING_WEEKLY_CRON:0 0 3 * * MON}

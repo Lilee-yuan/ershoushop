@@ -1,0 +1,34 @@
+# 阶段十二 · Alertmanager 配置（compose monitor profile：docker compose --env-file deploy/.env.prod -f deploy/docker-compose.prod.yml --profile monitor up -d）
+# 告警规则由 Prometheus（deploy/alert-rules.yml）评估后推送到 alertmanager:9093；本文件负责分组、抑制、静默与通知路由。
+# 默认接收方为 Webhook 占位地址：生产请替换为企业微信/钉钉/飞书机器人中转网关地址，或改用 email_configs / 自建 webhook 服务。
+# 修改后执行：docker compose -f deploy/docker-compose.prod.yml --profile monitor restart alertmanager
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: 'mall-webhook'
+  group_by: ['alertname', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # 严重告警（后端不可达/健康检查失败）更短重复间隔，尽快升级处理
+    - matchers:
+        - severity="critical"
+      receiver: 'mall-webhook'
+      repeat_interval: 1h
+      continue: false
+
+receivers:
+  - name: 'mall-webhook'
+    webhook_configs:
+      # 占位：替换为真实通知网关（如企业微信机器人中转服务 http://notify-gateway:5001/alert）
+      - url: 'http://host.docker.internal:5001/alert/webhook'
+        send_resolved: true
+        max_alerts: 0
+
+# 同一告警组的静默与抑制示例（按需启用）：
+# inhibit_rules:
+#   - source_matchers: ['alertname="MallHealthCheckFailed"']
+#     target_matchers: ['alertname=~"MallPaySuccessRateLow|MallAiCostOverDailyBudget80"']
+#     equal: ['instance']

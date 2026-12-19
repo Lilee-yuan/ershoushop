@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  阶段十一日志规范：
+  - 全量日志按天滚动（写入 logs/app.log，滚动文件 logs/app.yyyy-MM-dd.log，保留 14 天，总大小上限 2GB）；控制台同步输出，文件异步落盘；
+  - 每行带 traceId（%X{traceId:-}，由 TraceIdFilter 写入 MDC，并随响应头 X-Trace-Id 返回）；
+  - BIZ_EVENT 结构化 JSON 事件单独输出到 logs/biz-events.log（按天滚动保留 30 天），
+    仅包含 ai_call / order_status / stock_change / price_change 四类关键事件，便于检索与审计（文件异步落盘）。
+-->
+<configuration>
+  <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
+  <property name="PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [traceId=%X{traceId:-}] %logger{36} - %msg%n"/>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>${PATTERN}</pattern>
+      <charset>UTF-8</charset>
+    </encoder>
+  </appender>
+
+  <appender name="APP_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_DIR}/app.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_DIR}/app.%d{yyyy-MM-dd}.log</fileNamePattern>
+      <maxHistory>14</maxHistory>
+      <totalSizeCap>2GB</totalSizeCap>
+      <cleanHistoryOnStart>true</cleanHistoryOnStart>
+    </rollingPolicy>
+    <encoder>
+      <pattern>${PATTERN}</pattern>
+      <charset>UTF-8</charset>
+    </encoder>
+  </appender>
+
+  <appender name="BIZ_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_DIR}/biz-events.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_DIR}/biz-events.%d{yyyy-MM-dd}.log</fileNamePattern>
+      <maxHistory>30</maxHistory>
+      <totalSizeCap>1GB</totalSizeCap>
+    </rollingPolicy>
+    <encoder>
+      <pattern>%msg%n</pattern>
+      <charset>UTF-8</charset>
+    </encoder>
+  </appender>
+
+  <!-- 异步落盘：业务日志与 JSON 事件日志不阻塞请求线程（队列满时阻塞等待，不丢日志） -->
+  <appender name="APP_ASYNC" class="ch.qos.logback.classic.AsyncAppender">
+    <queueSize>8192</queueSize>
+    <discardingThreshold>0</discardingThreshold>
+    <appender-ref ref="APP_FILE"/>
+  </appender>
+
+  <appender name="BIZ_ASYNC" class="ch.qos.logback.classic.AsyncAppender">
+    <queueSize>8192</queueSize>
+    <discardingThreshold>0</discardingThreshold>
+    <appender-ref ref="BIZ_FILE"/>
+  </appender>
+
+  <logger name="BIZ_EVENT" level="INFO" additivity="false">
+    <appender-ref ref="BIZ_ASYNC"/>
+  </logger>
+
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="APP_ASYNC"/>
+  </root>
+</configuration>

@@ -1,0 +1,72 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  application:
+    name: secondhand-mall
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 8MB
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/secondhand_mall?serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&sslMode=DISABLED}
+    username: ${DB_USER:mall}
+    password: ${DB_PASSWORD:mall_local}
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+
+ai:
+  # 空值占位：真实配置由环境变量注入（AI_MOCK/AI_OCR_MOCK 等）。
+  pipeline:
+    enabled: true
+    workers: 2
+    queue-capacity: 8
+    max-attempts: 2
+    lease-seconds: 60
+    max-calls: 8
+    max-cost: 2.00
+    call-cost-estimate: 0.02
+    confidence-threshold: 0.7
+    dispatch-ms: 400
+    lease-scan-ms: 5000
+  ocr:
+    mock: ${AI_OCR_MOCK:true}
+    endpoint: ${AI_OCR_ENDPOINT:https://ocr.tencentcloudapi.com}
+    secret-id-ref: AI_OCR_SECRET_ID
+    secret-key-ref: AI_OCR_SECRET_KEY
+
+# 阶段十一：统一 Redis 缓存（key 前缀 mall:cache:，抖动防雪崩，空值 60s 防穿透，热点详情延长 TTL）。
+cache:
+  enabled: ${CACHE_ENABLED:true}
+  jitter-ratio: 0.1
+  hot:
+    qps-threshold: ${CACHE_HOT_QPS:10}
+    ttl-seconds: 1800
+    window-seconds: 10
+  retry-ms: 10000
+  retry-initial-ms: 20000
+
+# 阶段十一：可观测性（Actuator + Micrometer Prometheus；生产 profile 改为独立内网管理端口，仅 health/prometheus）。
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: secondhand-mall
+  prometheus:
+    metrics:
+      export:
+        enabled: true

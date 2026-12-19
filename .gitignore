@@ -1,0 +1,36 @@
+**/target/
+**/node_modules/
+**/dist/
+.local/
+*.log
+.env*
+!.env.example
+.idea/
+*.iml
+**/unpackage/
+**/project.private.config.json
+!.env.prod.example
+!miniapp/.env.development
+!miniapp/.env.test
+!miniapp/.env.production
+logs/
+# 生产密钥/证书目录（只挂载，不入库）
+deploy/secrets/
+deploy/nginx/certs/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secret
+*.sql.gz
+*.dump
+.vscode/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.zip
+# 工作区本地记忆/会话数据（非应用代码）
+.workbuddy/

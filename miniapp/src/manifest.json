@@ -1,0 +1,18 @@
+{
+  "name": "拾光集",
+  "appid": "__UNI__SECONDHAND",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "mp-weixin": {
+    "appid": "touristappid",
+    "usingComponents": true,
+    "requiredPrivateInfos": [
+      "chooseAddress"
+    ],
+    "__usePrivacyCheck__": true
+  },
+  "vueVersion": "3",
+  "uniStatistics": {
+    "enable": false
+  }
+}

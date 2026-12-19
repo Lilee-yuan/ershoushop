@@ -1,0 +1,47 @@
+name: secondhand-mall
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: secondhand_mall
+      MYSQL_USER: mall
+      MYSQL_PASSWORD: ${DB_PASSWORD:-mall_local}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports: ["127.0.0.1:${MYSQL_HOST_PORT:-3306}:3306"]
+    volumes: ["db:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -umall secondhand_mall -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7.4
+    ports: ["127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/secondhand_mall?serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&sslMode=DISABLED
+      DB_PASSWORD: ${DB_PASSWORD:-mall_local}
+      REDIS_HOST: redis
+      SPRING_PROFILES_ACTIVE: local
+      WX_MOCK: "true"
+      AI_MOCK: "true"
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports: ["127.0.0.1:${API_HOST_PORT:-8080}:8080"]
+volumes:
+  db:
+  redis:
